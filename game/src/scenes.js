@@ -108,6 +108,7 @@ export function drawWin(ctx, state, t) {
   ctx.font = `italic 26px ${FONT}`;
   ctx.fillText(`${OPPONENT_NAME} yields. The tide is yours.`, TABLE_W / 2, 330);
   drawFinalTotals(ctx, state, 400);
+  drawPortrait(ctx, TABLE_W / 2 + 330, 400, 34, 0, t, { eyesClosed: true, eyeColor: '#6b7a99' });
   drawPrompt(ctx, 'Click or press Enter to play again', 486, t);
   ctx.restore();
 }
@@ -129,6 +130,7 @@ export function drawLoss(ctx, state, t) {
   ctx.font = `italic 26px ${FONT}`;
   ctx.fillText(`The tide takes you. ${OPPONENT_NAME} keeps the table.`, TABLE_W / 2, 330);
   drawFinalTotals(ctx, state, 400);
+  drawPortrait(ctx, TABLE_W / 2 + 330, 400, 34, state.life.opponent, t, { eyeColor: '#ff6b6b' });
   drawPrompt(ctx, 'Click or press Enter to try again', 486, t);
   ctx.restore();
 }
