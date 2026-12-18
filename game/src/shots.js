@@ -101,9 +101,9 @@ function stageEnding(name, seed) {
   const wantWin = name === 'win';
   let rig = null;
   for (let attempt = 0; attempt < 12; attempt += 1) {
-    rig = buildRig(seed + attempt * 101, wantWin ? 0.35 : 1);
+    rig = buildRig(seed + attempt * 101, wantWin ? 0.4 : 1);
     for (let guard = 0; guard < 80 && rig.outcome() === null; guard += 1) {
-      if (rig.duel.isWaiting()) autopilotStep(rig, wantWin ? 1 : 0.35);
+      if (rig.duel.isWaiting()) autopilotStep(rig, wantWin ? 0.8 : 0.4);
       else settle(rig);
     }
     const outcome = rig.outcome();
