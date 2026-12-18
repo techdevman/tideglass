@@ -3,7 +3,7 @@
 // whose move it is, Vesper's tell and the preview of the hovered card. Reads a view built by
 // turn-flow.js and never changes it.
 import { SUITS, cardName, suitOf } from './deck.js';
-import { BANNER, CARD_H, DECK_SLOT, DISCARD_SLOT, PANELS, PLAY_SLOTS, PREVIEW_LINE, RESULT_LINE, TABLE_H, TABLE_W, TELL_LINE, TRICK_COUNTER, deckSlot, discardSlot } from './layout.js';
+import { BANNER, CARD_H, CARD_W, DECK_SLOT, DISCARD_SLOT, PANELS, PLAY_SLOTS, PREVIEW_LINE, RESULT_LINE, TABLE_H, TABLE_W, TELL_LINE, TRICK_COUNTER, deckSlot, discardSlot } from './layout.js';
 import { START_LIFE, SUIT_RULE_LINES } from './rules.js';
 import { OPPONENT_NAME, moodOf } from './opponent.js';
 import { drawCard, drawEmptySlot, drawPile, drawSuitChip, roundedRect } from './render-cards.js';
@@ -20,6 +20,8 @@ export const FONT = '"Trebuchet MS", "Segoe UI", Verdana, sans-serif';
 
 /** The whole duel, in paint order. `t` is table time in seconds for the gentle pulses. */
 export function drawTable(ctx, view, t) {
+  ctx.save();
+  if (view.shake > 0) ctx.translate(Math.sin(t * 90) * view.shake * 7, Math.cos(t * 70) * view.shake * 5);
   drawFelt(ctx, t);
   drawTrickCounter(ctx, view.state);
   drawPiles(ctx, view);
@@ -49,6 +51,7 @@ export function drawTable(ctx, view, t) {
   if (view.banner) drawBanner(ctx, view.banner, t);
   if (view.resultText) drawResultLine(ctx, view.resultText);
   if (view.preview) drawPreview(ctx, view.preview);
+  ctx.restore();
 }
 
 /** Deep teal felt with soft concentric rings: the "tideglass" the game is named for. */
@@ -62,6 +65,20 @@ export function drawFelt(ctx, t = 0) {
     ctx.lineWidth = 10 + i * 2;
     ctx.beginPath();
     ctx.arc(TABLE_W / 2, TABLE_H / 2, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // Three slow swells across the middle of the table, the tide under the glass.
+  ctx.save();
+  ctx.strokeStyle = 'rgba(140, 230, 240, 0.09)';
+  ctx.lineWidth = 3;
+  for (let wave = 0; wave < 3; wave += 1) {
+    ctx.beginPath();
+    for (let x = 0; x <= TABLE_W; x += 16) {
+      const y = TABLE_H / 2 + 70 + wave * 28 + Math.sin(x / 95 + t * 0.4 + wave * 1.7) * 9 + Math.sin(x / 41 - t * 0.3) * 3;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
     ctx.stroke();
   }
   ctx.restore();
@@ -80,7 +97,30 @@ export function drawCards(ctx, view) {
   for (const entry of ordered) {
     const highlight = entry.highlight === true;
     drawCard(ctx, entry.card, entry.visual, { highlight, dim: entry.dim === true });
+    if (entry.badge && entry.visual.face > 0.5 && entry.visual.alpha > 0.5) drawBadge(ctx, entry.visual, entry.badge);
   }
+}
+
+/** A small pill pinned to a card's top-right corner: "power 8" or "+2 in kind". */
+export function drawBadge(ctx, visual, badge) {
+  ctx.save();
+  ctx.translate(visual.x, visual.y - visual.lift);
+  ctx.rotate(visual.rot);
+  ctx.font = `bold 12px ${FONT}`;
+  const width = ctx.measureText(badge.text).width + 16;
+  const x = (CARD_W / 2) * visual.scale - width + 10;
+  const y = (-CARD_H / 2) * visual.scale - 10;
+  roundedRect(ctx, x, y, width, 20, 10);
+  ctx.fillStyle = 'rgba(5, 22, 30, 0.92)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = badge.color ?? GOLD;
+  ctx.stroke();
+  ctx.fillStyle = badge.color ?? GOLD;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badge.text, x + width / 2, y + 11);
+  ctx.restore();
 }
 
 function drawPlaySlots(ctx, view) {

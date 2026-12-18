@@ -8,7 +8,7 @@ import { PANELS, PLAYER_HAND, deckSlot, discardSlot, hoveredPlayerCard, opponent
 import { SIDE_OPPONENT, SIDE_PLAYER, createMatch, drawAfterTrick, matchOutcome, playCard, resolveTable } from './match.js';
 import { OPPONENT_NAME, answerTell, chooseAnswer, chooseLead, leadTell } from './opponent.js';
 import { previewFor } from './render-table.js';
-import { resolveTrick } from './rules.js';
+import { isInKind, powerOf, resolveTrick } from './rules.js';
 
 export const LAYER_OPPONENT = 0;
 export const LAYER_PLAYER = 1;
@@ -38,6 +38,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     log: [],
     turnSide: null,
     flash: { player: 0, opponent: 0 },
+    shake: 0,
     over: null,
   };
   let lastRecord = null;
@@ -139,11 +140,15 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
   function flyToTable(entry, role) {
     entry.layer = LAYER_FLYING;
     entry.highlight = false;
+    entry.badge = null;
     audio.slide();
+    const lead = role === 'lead' ? null : state.table.lead;
+    const inKind = lead !== null && isInKind(lead, entry.card);
     snapTo(tweens, entry.visual, playSlot(role), {
       duration: 0.42,
       onDone: () => {
         entry.layer = LAYER_TABLE;
+        entry.badge = { text: `power ${powerOf(entry.card, lead)}${inKind ? ' · in kind' : ''}`, color: inKind ? '#ffd166' : '#d9eef3' };
         audio.snap();
       },
     });
@@ -218,6 +223,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     const winnerPanel = PANELS[record.winner];
     particles.floatNumber(loserPanel.x + loserPanel.w - 44, loserPanel.y + 48, `-${record.result.damage}`, '#ff6b6b');
     view.flash[record.loser] = 1;
+    if (record.result.damage >= 4) view.shake = Math.min(1, record.result.damage / 8);
     audio.hit(record.result.damage / 4);
     if (record.result.heal > 0) {
       particles.floatNumber(winnerPanel.x + winnerPanel.w - 44, winnerPanel.y + 48, `+${record.result.heal}`, '#7ee2a0');
@@ -278,14 +284,18 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
       if (previous) {
         liftTo(tweens, previous.visual, 0);
         previous.highlight = false;
+        previous.badge = null;
       }
     }
     view.hover = index;
     if (index >= 0 && state.hands.player[index]) {
-      const entry = entryOf(state.hands.player[index].id);
+      const card = state.hands.player[index];
+      const entry = entryOf(card.id);
       liftTo(tweens, entry.visual, PLAYER_HAND.lift);
       entry.highlight = true;
-      view.preview = previewFor(state.hands.player[index], state, resolveTrick);
+      const inKind = state.table.lead !== null && isInKind(state.table.lead, card);
+      entry.badge = { text: `power ${powerOf(card, state.table.lead)}${inKind ? ' · in kind' : ''}` };
+      view.preview = previewFor(card, state, resolveTrick);
     } else {
       view.preview = null;
     }
@@ -304,6 +314,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
       particles.update(dt);
       view.flash.player = Math.max(0, view.flash.player - dt * 1.6);
       view.flash.opponent = Math.max(0, view.flash.opponent - dt * 1.6);
+      view.shake = Math.max(0, view.shake - dt * 2.4);
     },
     /** Pointer moved to table point (px, py). */
     pointAt(px, py) {
