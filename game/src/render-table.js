@@ -101,7 +101,7 @@ export function drawCards(ctx, view) {
   const ordered = view.cards.slice().sort((a, b) => a.layer - b.layer || a.visual.lift - b.visual.lift);
   for (const entry of ordered) {
     const highlight = entry.highlight === true;
-    drawCard(ctx, entry.card, entry.visual, { highlight, dim: entry.dim === true });
+    drawCard(ctx, entry.card, entry.visual, { highlight, inKind: entry.inKind === true, dim: entry.dim === true });
     if (entry.badge && entry.visual.face > 0.5 && entry.visual.alpha > 0.5) drawBadge(ctx, entry.visual, entry.badge);
   }
 }

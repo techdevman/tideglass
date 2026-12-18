@@ -65,11 +65,23 @@ export function drawCardFace(ctx, card, options = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(suit.name.toUpperCase(), 0, 38);
-  // Edge.
+  // Edge: gold when lit or when the card would answer the lead in kind, else a faint line.
   roundedRect(ctx, -w / 2, -h / 2, w, h, CARD_RADIUS);
-  ctx.lineWidth = options.highlight ? 3 : 1.5;
-  ctx.strokeStyle = options.highlight ? GLOW_GOLD : 'rgba(31, 36, 48, 0.35)';
+  ctx.lineWidth = options.highlight ? 3 : options.inKind ? 2.5 : 1.5;
+  ctx.strokeStyle = options.highlight || options.inKind ? GLOW_GOLD : 'rgba(31, 36, 48, 0.35)';
   ctx.stroke();
+  if (options.inKind && !options.highlight) {
+    // A small "+2" seal at the top-right corner.
+    ctx.beginPath();
+    ctx.arc(w / 2 - 14, -h / 2 + 14, 11, 0, Math.PI * 2);
+    ctx.fillStyle = GLOW_GOLD;
+    ctx.fill();
+    ctx.fillStyle = FACE_INK;
+    ctx.font = 'bold 12px "Trebuchet MS", "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('+2', w / 2 - 14, -h / 2 + 15);
+  }
 }
 
 /** The back, centred on the origin: dark glass, lattice, and the gem that tells the suit. */

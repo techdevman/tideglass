@@ -117,7 +117,16 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
       announce(`Your lead. ${view.tell} ${handWords()}`);
     } else {
       view.banner = { text: `YOUR ANSWER — ${OPPONENT_NAME} led ${cardName(state.table.lead)}`, tone: 'player' };
+      markInKind(state.table.lead);
       announce(`${view.tell} Your answer. ${handWords()}`);
+    }
+  }
+
+  /** Edge every card in the player's hand that would answer `lead` in kind; `null` clears them. */
+  function markInKind(lead) {
+    for (const card of state.hands.player) {
+      const entry = entryOf(card.id);
+      if (entry) entry.inKind = lead !== null && isInKind(lead, card);
     }
   }
 
@@ -145,6 +154,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
   function flyToTable(entry, role) {
     entry.layer = LAYER_FLYING;
     entry.highlight = false;
+    entry.inKind = false;
     entry.badge = null;
     audio.slide();
     const lead = role === 'lead' ? null : state.table.lead;
@@ -169,6 +179,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     const card = state.hands.player[index];
     if (!card) return false;
     setHover(-1);
+    markInKind(null);
     view.selectable = false;
     view.turnSide = null;
     view.preview = null;
