@@ -87,6 +87,12 @@ export function drawFelt(ctx, t = 0) {
     ctx.stroke();
   }
   ctx.restore();
+  // A warm pool of light over the middle of the table, where the trick is played.
+  const pool = ctx.createRadialGradient(TABLE_W / 2, TABLE_H / 2, 20, TABLE_W / 2, TABLE_H / 2, 360);
+  pool.addColorStop(0, 'rgba(255, 228, 170, 0.1)');
+  pool.addColorStop(1, 'rgba(255, 228, 170, 0)');
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 0, TABLE_W, TABLE_H);
   // Darker rails along the top and bottom give the hands a shelf to sit on.
   ctx.fillStyle = 'rgba(8, 39, 48, 0.75)';
   ctx.fillRect(0, 0, TABLE_W, 150);
@@ -94,6 +100,12 @@ export function drawFelt(ctx, t = 0) {
   ctx.fillStyle = 'rgba(120, 220, 230, 0.12)';
   ctx.fillRect(0, 150, TABLE_W, 2);
   ctx.fillRect(0, TABLE_H - 170, TABLE_W, 2);
+  // A vignette, so the corners fall away and the eye stays on the table.
+  const vignette = ctx.createRadialGradient(TABLE_W / 2, TABLE_H / 2, 300, TABLE_W / 2, TABLE_H / 2, 820);
+  vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vignette.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, TABLE_W, TABLE_H);
 }
 
 /** Every card in the view, lowest layer first, lifted cards last within a layer. */

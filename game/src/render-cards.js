@@ -58,13 +58,25 @@ export function drawCardFace(ctx, card, options = {}) {
   ctx.rotate(Math.PI);
   drawCorner(ctx, card, suit, -w / 2 + 9, -h / 2 + 12, false);
   ctx.restore();
-  // The suit's shape, large, with the suit's name beneath it.
+  // A faint engraved ring, then the suit's shape, large, with the suit's name beneath it.
+  ctx.beginPath();
+  ctx.arc(0, -4, 37, 0, Math.PI * 2);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(31, 36, 48, 0.12)';
+  ctx.stroke();
   drawSuitShape(ctx, suit, 0, -4, 30);
   ctx.fillStyle = suit.deep;
   ctx.font = 'bold 12px "Trebuchet MS", "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(suit.name.toUpperCase(), 0, 38);
+  // The value again as a tally of pips, so a hand reads at a glance from across the table.
+  ctx.fillStyle = suit.color;
+  for (let i = 0; i < card.value; i += 1) {
+    ctx.beginPath();
+    ctx.arc((i - (card.value - 1) / 2) * 7, 55, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // Edge: gold when lit or when the card would answer the lead in kind, else a faint line.
   roundedRect(ctx, -w / 2, -h / 2, w, h, CARD_RADIUS);
   ctx.lineWidth = options.highlight ? 3 : options.inKind ? 2.5 : 1.5;

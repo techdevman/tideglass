@@ -1,6 +1,6 @@
 [
-  { "name": "01-table.png", "query": "?shot=table&seed=33" },
-  { "name": "02-title.png", "query": "?shot=title&seed=1" },
+  { "name": "01-table.jpg", "query": "?shot=table&seed=33" },
+  { "name": "02-title.jpg", "query": "?shot=title&seed=1" },
   { "name": "03-win.jpg", "query": "?shot=win&seed=9" },
-  { "name": "04-loss.png", "query": "?shot=loss&seed=7" }
+  { "name": "04-loss.jpg", "query": "?shot=loss&seed=7" }
 ]
