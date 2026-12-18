@@ -16,7 +16,7 @@ import { createDuel } from './turn-flow.js';
 export const SHOT_NAMES = ['title', 'table', 'win', 'loss'];
 /** Table time the pulses are frozen at, so a staged frame never depends on the clock. */
 const FROZEN_TIME = 0.9;
-const MID_DUEL_TRICK = 5;
+const MID_DUEL_TRICK = 9;
 
 /** The scene named `name`, staged from `seed`: { paint(ctx) }. An unknown name gives the title. */
 export function stageShot(name, seed) {

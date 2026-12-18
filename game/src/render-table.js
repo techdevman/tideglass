@@ -380,7 +380,11 @@ export function previewFor(card, state, resolve) {
   const result = resolve(lead, card);
   const wins = result.winner === 'follower';
   const head = `${cardName(card)} at power ${result.answerPower}${result.inKind ? ' (in kind +2)' : ''} against ${result.leadPower}: `;
-  const bits = [wins ? `wins, ${OPPONENT_NAME} takes ${result.damage}` : `loses, you take ${result.damage}`];
+  // Say so when the blow would end the duel either way.
+  const lethal = result.damage >= (wins ? state.life.opponent : state.life.player);
+  const bits = [wins
+    ? `wins, ${OPPONENT_NAME} takes ${result.damage}${lethal ? ' and falls' : ''}`
+    : `loses, you take ${result.damage}${lethal ? ' and the tide takes you' : ''}`];
   if (result.heal) bits.push(wins ? 'you mend 2' : 'she mends 2');
   if (result.sting) bits.push(wins ? 'thorns sting you 2' : 'thorns sting her 2');
   return { text: head + bits.join(' · '), good: wins };
