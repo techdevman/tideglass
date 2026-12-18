@@ -129,6 +129,10 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     const card = chooseLead(state.hands.opponent, suitCounts(state.hands.player), state.life.opponent, state.life.player, random, opponentSkill);
     const entry = entryOf(card.id);
     liftTo(tweens, entry.visual, TELL_LIFT, { delay: 0.35 });
+    tweens.after(0.35, () => {
+      entry.highlight = true;
+      audio.tick();
+    });
     tweens.after(1.05, () => {
       playCard(state, SIDE_OPPONENT, card.id);
       view.tell = leadTell(card, suitCounts(state.hands.player));
@@ -192,6 +196,10 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     const card = chooseAnswer(state.hands.opponent, lead, state.life.opponent, state.life.player, random, opponentSkill);
     const entry = entryOf(card.id);
     liftTo(tweens, entry.visual, TELL_LIFT, { delay: 0.2 });
+    tweens.after(0.2, () => {
+      entry.highlight = true;
+      audio.tick();
+    });
     tweens.after(0.9, () => {
       playCard(state, SIDE_OPPONENT, card.id);
       view.tell = answerTell(card, lead, resolveTrick(lead, card));
@@ -294,6 +302,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
       const entry = entryOf(card.id);
       liftTo(tweens, entry.visual, PLAYER_HAND.lift);
       entry.highlight = true;
+      audio.tick();
       const inKind = state.table.lead !== null && isInKind(state.table.lead, card);
       entry.badge = { text: `power ${powerOf(card, state.table.lead)}${inKind ? ' · in kind' : ''}` };
       view.preview = previewFor(card, state, resolveTrick);

@@ -10,7 +10,7 @@ import { chooseAnswer, chooseLead } from './opponent.js';
 import { createParticles } from './particles.js';
 import { createRandom } from './random.js';
 import { drawTable } from './render-table.js';
-import { drawLoss, drawTitle, drawWin } from './scenes.js';
+import { drawHelp, drawLoss, drawTitle, drawWin } from './scenes.js';
 import { createDuel } from './turn-flow.js';
 
 export const SHOT_NAMES = ['title', 'table', 'win', 'loss'];
@@ -26,6 +26,13 @@ export function stageShot(name, seed) {
     case 'win':
     case 'loss':
       return stageEnding(name, seed);
+    case 'help':
+      return {
+        paint: (ctx) => {
+          drawTitle(ctx, FROZEN_TIME);
+          drawHelp(ctx);
+        },
+      };
     default:
       return { paint: (ctx) => drawTitle(ctx, FROZEN_TIME) };
   }

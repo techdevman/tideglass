@@ -71,6 +71,10 @@ export function createAudio() {
     slide() {
       hush({ duration: 0.14, gain: 0.07, cutoff: 1400 });
     },
+    /** The faintest touch, for a card lifted under the pointer or by Vesper's hand. */
+    tick() {
+      tone(1320, { type: 'sine', duration: 0.035, gain: 0.025 });
+    },
     flip() {
       hush({ duration: 0.05, gain: 0.1, cutoff: 3200 });
       tone(900, { type: 'triangle', duration: 0.05, gain: 0.05 });
@@ -111,6 +115,7 @@ export function silentAudio() {
     toggleMute: () => true,
     isMuted: () => true,
     slide: nothing,
+    tick: nothing,
     flip: nothing,
     snap: nothing,
     hit: nothing,

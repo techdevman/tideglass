@@ -79,7 +79,7 @@ export function drawTitle(ctx, t) {
   ctx.font = `13px ${FONT}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'bottom';
-  ctx.fillText('1–9 play a card  ·  M mute  ·  R restart', TABLE_W - 20, TABLE_H - 12);
+  ctx.fillText('1–9 play a card  ·  H rules  ·  M mute  ·  R restart', TABLE_W - 20, TABLE_H - 12);
   ctx.textAlign = 'left';
   ctx.fillText('an original card game, all art and sound drawn in code', 20, TABLE_H - 12);
   ctx.restore();
@@ -132,6 +132,64 @@ export function drawLoss(ctx, state, t) {
   drawFinalTotals(ctx, state, 400);
   drawPortrait(ctx, TABLE_W / 2 + 330, 400, 34, state.life.opponent, t, { eyeColor: '#ff6b6b' });
   drawPrompt(ctx, 'Click or press Enter to try again', 486, t);
+  ctx.restore();
+}
+
+/** The rules and controls, over whatever is on the table, while H is held open. */
+export function drawHelp(ctx) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 16, 22, 0.86)';
+  ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+  const box = { x: 240, y: 90, w: 800, h: 540 };
+  roundedRect(ctx, box.x, box.y, box.w, box.h, 16);
+  ctx.fillStyle = 'rgba(5, 22, 30, 0.95)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(120, 220, 230, 0.45)';
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = INK_PALE;
+  ctx.font = `bold 34px Georgia, "Times New Roman", serif`;
+  ctx.fillText('How Tideglass is played', TABLE_W / 2, box.y + 44);
+  ctx.textAlign = 'left';
+  ctx.font = `17px ${FONT}`;
+  const lines = [
+    'A trick: the leader plays a card, the other answers. Higher power takes it; the loser',
+    'takes the difference in life (at least 1). The leader wins ties and leads again after a win.',
+    '',
+    'Answering in the led suit is "in kind": +2 power. Gale is every suit, so it is always in',
+    'kind, and any answer to a Gale lead is in kind too.',
+    '',
+    'Twenty life each, five cards in hand, both draw after every trick. Take her life to',
+    'nothing before she takes yours; if the deck runs dry, the higher life wins, then more tricks.',
+    '',
+    'Vesper plays what she can read: the suits on your card backs are open to her, as hers are',
+    'to you. She lifts the card she means to play before she plays it, and says what she wants.',
+    '',
+    'Controls: click a card or press 1–9 to play it · Enter deals and plays again',
+    'H shows and hides this page · M mutes · R restarts the duel',
+  ];
+  lines.forEach((line, i) => {
+    ctx.fillStyle = i >= lines.length - 2 ? GOLD : INK_PALE;
+    ctx.fillText(line, box.x + 40, box.y + 92 + i * 27);
+  });
+  // One chip per suit with its rule, in a row along the bottom.
+  SUITS.forEach((suit, i) => {
+    const x = box.x + 70 + i * 190;
+    const y = box.y + box.h - 48;
+    ctx.beginPath();
+    ctx.arc(x, y, 14, 0, Math.PI * 2);
+    ctx.fillStyle = suit.color;
+    ctx.fill();
+    drawSuitShape(ctx, suit, x, y, 8, suit.pale, suit.pale);
+    ctx.fillStyle = suit.color;
+    ctx.font = `bold 15px ${FONT}`;
+    ctx.fillText(suit.name, x + 22, y - 9);
+    ctx.fillStyle = INK_DIM;
+    ctx.font = `13px ${FONT}`;
+    ctx.fillText(suit.rule, x + 22, y + 9);
+  });
   ctx.restore();
 }
 

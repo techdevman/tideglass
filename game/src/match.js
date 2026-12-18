@@ -66,6 +66,9 @@ export function resolveTable(state) {
   const before = { ...state.life };
   state.life[winner] = life.winner;
   state.life[loser] = life.loser;
+  // When the blow that empties the loser's life is answered by thorns that would empty the
+  // winner's too, the winner holds on by a thread: the trick is theirs, and so is the duel.
+  if (state.life[winner] <= 0 && state.life[loser] <= 0) state.life[winner] = 1;
   state.tricks[winner] += 1;
   const record = {
     trick: state.trick,

@@ -3,13 +3,13 @@
 // running the loop, paints it twice and sets window.__shotReady for a screenshot.
 import { createTweens } from './animate.js';
 import { createAudio } from './audio.js';
-import { ACTION_CONFIRM, ACTION_MUTE, ACTION_RESTART, createInput } from './input.js';
+import { ACTION_CONFIRM, ACTION_HELP, ACTION_MUTE, ACTION_RESTART, createInput } from './input.js';
 import { TABLE_H, TABLE_W } from './layout.js';
 import { SIDE_PLAYER } from './match.js';
 import { createParticles } from './particles.js';
 import { createRandom } from './random.js';
 import { drawTable } from './render-table.js';
-import { drawLoss, drawTitle, drawWin } from './scenes.js';
+import { drawHelp, drawLoss, drawTitle, drawWin } from './scenes.js';
 import { stageShot } from './shots.js';
 import { createDuel } from './turn-flow.js';
 
@@ -64,6 +64,7 @@ function runGame() {
   let nextSeed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 1e9);
   let time = 0;
   let last = performance.now();
+  let helpOpen = false;
 
   function startDuel() {
     const seed = nextSeed;
@@ -102,6 +103,16 @@ function runGame() {
     for (const action of actions) {
       if (action === ACTION_MUTE) announce(audio.toggleMute() ? 'Sound off.' : 'Sound on.');
       if (action === ACTION_RESTART && screen !== SCREEN_TITLE) startDuel();
+      if (action === ACTION_HELP) {
+        helpOpen = !helpOpen;
+        announce(helpOpen ? 'Rules open. Press H to close.' : 'Rules closed.');
+      }
+    }
+    if (helpOpen) {
+      // The rules page takes every click and key but H until it is closed.
+      if (clicked || actions.includes(ACTION_CONFIRM)) helpOpen = false;
+      input.setPointing(false);
+      return;
     }
     const confirmed = actions.includes(ACTION_CONFIRM);
     if (screen === SCREEN_TITLE) {
@@ -128,13 +139,15 @@ function runGame() {
     handleInput();
     if (screen === SCREEN_TITLE) {
       drawTitle(ctx, time);
+      if (helpOpen) drawHelp(ctx);
       return;
     }
-    duel.update(dt);
+    if (!helpOpen) duel.update(dt);
     drawTable(ctx, duel.view, time);
     if (screen === SCREEN_WIN) drawWin(ctx, duel.state, time);
     if (screen === SCREEN_LOSS) drawLoss(ctx, duel.state, time);
     particles.draw(ctx);
+    if (helpOpen) drawHelp(ctx);
   }
 
   announce('Tideglass. Click or press Enter to deal.');
