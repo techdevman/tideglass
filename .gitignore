@@ -1,0 +1,6 @@
+# build output of main.ts and the transcript bundle: never part of the entry
+out/
+transcripts.tar.gz
+node_modules/
+.DS_Store
+Thumbs.db
