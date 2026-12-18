@@ -7,6 +7,10 @@ import { BANNER, CARD_H, CARD_W, DECK_SLOT, DISCARD_SLOT, PANELS, PLAY_SLOTS, PR
 import { START_LIFE, SUIT_RULE_LINES } from './rules.js';
 import { OPPONENT_NAME, moodOf } from './opponent.js';
 import { drawCard, drawEmptySlot, drawPile, drawSuitChip, roundedRect } from './render-cards.js';
+import { drawPortrait } from './render-portrait.js';
+
+/** Vesper's medallion sits between her panel and her hand. */
+export const PORTRAIT = { x: 356, y: 82, radius: 36 };
 
 export const FELT = '#0f3b45';
 export const FELT_DEEP = '#082730';
@@ -46,6 +50,7 @@ export function drawTable(ctx, view, t) {
   });
   drawLegend(ctx, PANELS.legend);
   drawLog(ctx, PANELS.log, view.log);
+  drawPortrait(ctx, PORTRAIT.x, PORTRAIT.y, PORTRAIT.radius, view.life.opponent, t, { eyesClosed: view.life.opponent <= 0 });
   drawCards(ctx, view);
   if (view.tell) drawTell(ctx, view.tell);
   if (view.banner) drawBanner(ctx, view.banner, t);

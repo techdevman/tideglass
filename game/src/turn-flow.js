@@ -3,7 +3,7 @@
 // resolves with a glow, a shudder and floating numbers, the taken cards sweep away, both sides
 // draw, and the lead passes. Builds the view that render-table.js paints.
 import { createVisual, flipTo, glowPulse, liftTo, shake, slideTo, snapTo } from './animate.js';
-import { cardName, suitCounts } from './deck.js';
+import { SUITS, cardName, suitCounts } from './deck.js';
 import { PANELS, PLAYER_HAND, deckSlot, discardSlot, hoveredPlayerCard, opponentHandSlot, playSlot, playerHandSlot } from './layout.js';
 import { SIDE_OPPONENT, SIDE_PLAYER, createMatch, drawAfterTrick, matchOutcome, playCard, resolveTable } from './match.js';
 import { OPPONENT_NAME, answerTell, chooseAnswer, chooseLead, leadTell } from './opponent.js';
@@ -113,7 +113,8 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     view.turnSide = SIDE_PLAYER;
     if (role === 'lead') {
       view.banner = { text: 'YOUR LEAD — pick a card', tone: 'player' };
-      announce(`Your lead. ${handWords()}`);
+      view.tell = readHerBacks();
+      announce(`Your lead. ${view.tell} ${handWords()}`);
     } else {
       view.banner = { text: `YOUR ANSWER — ${OPPONENT_NAME} led ${cardName(state.table.lead)}`, tone: 'player' };
       announce(`${view.tell} Your answer. ${handWords()}`);
@@ -299,6 +300,15 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     } else {
       view.preview = null;
     }
+  }
+
+  /** What her card backs give away before a lead: the suits she cannot answer in kind. */
+  function readHerBacks() {
+    const counts = suitCounts(state.hands.opponent);
+    if (counts[3] > 0) return `Read her backs: she holds Gale, so she can answer any lead in kind.`;
+    const missing = SUITS.filter((suit) => suit.id !== 3 && counts[suit.id] === 0).map((suit) => suit.name);
+    if (missing.length === 0) return 'Read her backs: she can answer every suit in kind. Lead high, or bait with a cheap Root.';
+    return `Read her backs: she holds no ${missing.join(' or ')}. Lead one and she cannot answer in kind.`;
   }
 
   function handWords() {

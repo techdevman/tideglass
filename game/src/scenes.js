@@ -5,7 +5,9 @@ import { SUITS } from './deck.js';
 import { TABLE_H, TABLE_W } from './layout.js';
 import { OPPONENT_NAME } from './opponent.js';
 import { drawCard, drawSuitShape, roundedRect } from './render-cards.js';
+import { drawPortrait } from './render-portrait.js';
 import { FONT, GOLD, INK_DIM, INK_PALE, drawFelt } from './render-table.js';
+import { START_LIFE } from './rules.js';
 
 export const GAME_TITLE = 'TIDEGLASS';
 export const TAGLINE = 'A duel of four suits against Vesper, who reads your card backs as you read hers.';
@@ -24,9 +26,10 @@ export const SAMPLE_HAND = [
 /** The title screen. `t` drives the slow bob of the cards and the pulse of the prompt. */
 export function drawTitle(ctx, t) {
   drawFelt(ctx, t);
-  // Crest: the four suit shapes in a row, each on its own disc.
+  // Crest: Vesper in the middle, the four suit shapes on their discs to either side of her.
+  drawPortrait(ctx, TABLE_W / 2, 126, 58, START_LIFE, t);
   SUITS.forEach((suit, i) => {
-    const x = TABLE_W / 2 + (i - 1.5) * 120;
+    const x = TABLE_W / 2 + (i < 2 ? -1 : 1) * (i === 0 || i === 3 ? 250 : 140);
     const y = 128 + Math.sin(t * 1.4 + i) * 4;
     ctx.save();
     ctx.beginPath();
