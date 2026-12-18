@@ -7,14 +7,18 @@ import { START_LIFE, describeTrick, lifeAfterTrick, resolveTrick } from './rules
 export const SIDE_PLAYER = 'player';
 export const SIDE_OPPONENT = 'opponent';
 
-/** A freshly dealt duel. `firstLeader` leads the first trick. */
-export function createMatch(random, firstLeader = SIDE_PLAYER) {
+/**
+ * A freshly dealt duel. `firstLeader` leads the first trick; `playerLife` is the player's
+ * starting life (the Ruthless setting lowers it), while the opponent always starts on START_LIFE.
+ */
+export function createMatch(random, firstLeader = SIDE_PLAYER, playerLife = START_LIFE) {
   const deck = shuffledDeck(random);
   const hands = dealHands(deck);
   return {
     deck,
     hands: { player: sortHand(hands.player), opponent: sortHand(hands.opponent) },
-    life: { player: START_LIFE, opponent: START_LIFE },
+    life: { player: playerLife, opponent: START_LIFE },
+    difficulty: 'Keen',
     tricks: { player: 0, opponent: 0 },
     leader: firstLeader,
     trick: 1,

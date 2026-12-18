@@ -17,9 +17,11 @@ Thirty-six cards in four suits, each told apart by colour **and** shape, values 
 
 Each trick, the leader plays a card and the other answers. Answering in the led suit is *in kind* and adds +2 power. Higher power takes the trick and the loser takes the difference in life; the leader wins ties. Twenty life each, five cards in hand, draw after every trick: take hers to nothing before she takes yours. Every hand is a decision: lead a suit she cannot answer in kind, bait a cheap Root to sting her, or hold your Gale for the answer that is always in kind.
 
+Vesper plays what she can read: the suits on your card backs are open to her, as hers are to you, and she lifts the card she means to play before she plays it. The title screen sets how hard she plays: **Calm** (she lets tricks go), **Keen** (her best play) or **Ruthless** (her best, and you start wounded on 14 life). While you answer, every card in hand that would be in kind wears a gold +2 seal.
+
 Title, table, win and loss screens; cards slide, flip and snap; damage and healing float off the life panels; a win lands in confetti. All art and sound are drawn in code: no assets, no libraries, no network.
 
-Controls: click a card or press 1–9 to play it; Enter or click to deal and to play again; M mutes; R restarts.
+Controls: click a card or press 1–9 to play it; Enter or click to deal and to play again; 1–3 on the title pick Vesper's setting; H shows the rules; M mutes; R restarts.
 
 ## Run it
 

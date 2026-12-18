@@ -3,6 +3,7 @@
 // running the loop, paints it twice and sets window.__shotReady for a screenshot.
 import { createTweens } from './animate.js';
 import { createAudio } from './audio.js';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, difficultyAt } from './difficulty.js';
 import { ACTION_CONFIRM, ACTION_HELP, ACTION_MUTE, ACTION_RESTART, createInput } from './input.js';
 import { TABLE_H, TABLE_W } from './layout.js';
 import { SIDE_PLAYER } from './match.js';
@@ -65,11 +66,21 @@ function runGame() {
   let time = 0;
   let last = performance.now();
   let helpOpen = false;
+  let difficulty = DEFAULT_DIFFICULTY;
+  let chipHover = -1;
+
+  function chooseDifficulty(index) {
+    if (index === difficulty) return;
+    difficulty = index;
+    audio.tick();
+    announce(`Vesper plays ${DIFFICULTIES[index].name}. ${DIFFICULTIES[index].blurb}`);
+  }
 
   function startDuel() {
     const seed = nextSeed;
     nextSeed = (nextSeed * 1103515245 + 12345) >>> 0;
     const tweens = createTweens();
+    const level = DIFFICULTIES[difficulty];
     particles = createParticles(createRandom(seed + 99));
     duel = createDuel({
       random: createRandom(seed),
@@ -77,6 +88,9 @@ function runGame() {
       particles,
       audio,
       announce,
+      opponentSkill: level.skill,
+      playerLife: level.playerLife,
+      difficultyName: level.name,
       onEnd: (outcome, state) => {
         if (outcome.winner === SIDE_PLAYER) {
           screen = SCREEN_WIN;
@@ -116,7 +130,11 @@ function runGame() {
     }
     const confirmed = actions.includes(ACTION_CONFIRM);
     if (screen === SCREEN_TITLE) {
-      if (confirmed || clicked) startDuel();
+      // The keys 1 to 3 and the chips pick how hard Vesper plays; anything else deals.
+      for (const index of cardKeys) if (index < DIFFICULTIES.length) chooseDifficulty(index);
+      chipHover = difficultyAt(input.pointer.x, input.pointer.y);
+      if (clicked && chipHover !== -1) chooseDifficulty(chipHover);
+      else if (confirmed || clicked) startDuel();
       input.setPointing(true);
       return;
     }
@@ -138,7 +156,7 @@ function runGame() {
     time += dt;
     handleInput();
     if (screen === SCREEN_TITLE) {
-      drawTitle(ctx, time);
+      drawTitle(ctx, time, { difficulty, hover: chipHover });
       if (helpOpen) drawHelp(ctx);
       return;
     }

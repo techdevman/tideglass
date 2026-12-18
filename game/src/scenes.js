@@ -2,6 +2,7 @@
 // sample cards, the win screen with its gold flourish, and the loss screen with its cold wash.
 // Each draws over the felt (or the finished table) and says how to go on.
 import { SUITS } from './deck.js';
+import { CHIP_ROW, DEFAULT_DIFFICULTY, DIFFICULTIES, chipCenterX } from './difficulty.js';
 import { TABLE_H, TABLE_W } from './layout.js';
 import { OPPONENT_NAME } from './opponent.js';
 import { drawCard, drawSuitShape, roundedRect } from './render-cards.js';
@@ -23,8 +24,11 @@ export const SAMPLE_HAND = [
   { id: 'show-gale', suit: 3, value: 5 },
 ];
 
-/** The title screen. `t` drives the slow bob of the cards and the pulse of the prompt. */
-export function drawTitle(ctx, t) {
+/**
+ * The title screen. `t` drives the slow bob of the cards and the pulse of the prompt;
+ * `difficulty` is the chip lit as chosen and `hover` the one under the pointer, if any.
+ */
+export function drawTitle(ctx, t, { difficulty = DEFAULT_DIFFICULTY, hover = -1 } = {}) {
   drawFelt(ctx, t);
   // Crest: Vesper in the middle, the four suit shapes on their discs to either side of her.
   drawPortrait(ctx, TABLE_W / 2, 126, 58, START_LIFE, t);
@@ -58,12 +62,13 @@ export function drawTitle(ctx, t) {
   ctx.font = `16px ${FONT}`;
   RULE_LINES.forEach((line, i) => ctx.fillText(line, TABLE_W / 2, 348 + i * 26));
   ctx.restore();
+  drawDifficultyRow(ctx, difficulty, hover);
   // A fan of one card of each suit, bobbing gently.
   SAMPLE_HAND.forEach((card, i) => {
     const offset = i - 1.5;
     const visual = {
       x: TABLE_W / 2 + offset * 124,
-      y: 560 + Math.abs(offset) * 10 + Math.sin(t * 1.2 + i * 0.8) * 4,
+      y: 568 + Math.abs(offset) * 10 + Math.sin(t * 1.2 + i * 0.8) * 4,
       rot: offset * 0.09,
       scale: 1,
       face: 1,
@@ -73,7 +78,7 @@ export function drawTitle(ctx, t) {
     };
     drawCard(ctx, card, visual);
   });
-  drawPrompt(ctx, 'Click or press Enter to deal', 680, t);
+  drawPrompt(ctx, 'Click or press Enter to deal', 684, t);
   ctx.save();
   ctx.fillStyle = INK_DIM;
   ctx.font = `13px ${FONT}`;
@@ -108,6 +113,7 @@ export function drawWin(ctx, state, t) {
   ctx.font = `italic 26px ${FONT}`;
   ctx.fillText(`${OPPONENT_NAME} yields. The tide is yours.`, TABLE_W / 2, 330);
   drawFinalTotals(ctx, state, 400);
+  drawDifficultyNote(ctx, state, 444);
   drawPortrait(ctx, TABLE_W / 2 + 330, 400, 34, 0, t, { eyesClosed: true, eyeColor: '#6b7a99' });
   drawPrompt(ctx, 'Click or press Enter to play again', 486, t);
   ctx.restore();
@@ -130,6 +136,7 @@ export function drawLoss(ctx, state, t) {
   ctx.font = `italic 26px ${FONT}`;
   ctx.fillText(`The tide takes you. ${OPPONENT_NAME} keeps the table.`, TABLE_W / 2, 330);
   drawFinalTotals(ctx, state, 400);
+  drawDifficultyNote(ctx, state, 444);
   drawPortrait(ctx, TABLE_W / 2 + 330, 400, 34, state.life.opponent, t, { eyeColor: '#ff6b6b' });
   drawPrompt(ctx, 'Click or press Enter to try again', 486, t);
   ctx.restore();
@@ -168,7 +175,7 @@ export function drawHelp(ctx) {
     'to you. She lifts the card she means to play before she plays it, and says what she wants.',
     '',
     'Controls: click a card or press 1–9 to play it · Enter deals and plays again',
-    'H shows and hides this page · M mutes · R restarts the duel',
+    'Title: 1–3 set how hard she plays · H shows and hides this page · M mutes · R restarts',
   ];
   lines.forEach((line, i) => {
     ctx.fillStyle = i >= lines.length - 2 ? GOLD : INK_PALE;
@@ -193,6 +200,46 @@ export function drawHelp(ctx) {
   ctx.restore();
 }
 
+/** "VESPER PLAYS" and the three chips, the chosen one in gold, each with its key in a ring. */
+function drawDifficultyRow(ctx, selected, hover) {
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  ctx.font = `bold 13px ${FONT}`;
+  ctx.fillStyle = INK_DIM;
+  ctx.fillText('VESPER PLAYS', chipCenterX(0) - CHIP_ROW.w / 2 - 20, CHIP_ROW.y);
+  DIFFICULTIES.forEach((level, i) => {
+    const x = chipCenterX(i);
+    const on = i === selected;
+    const lit = on || i === hover;
+    roundedRect(ctx, x - CHIP_ROW.w / 2, CHIP_ROW.y - CHIP_ROW.h / 2, CHIP_ROW.w, CHIP_ROW.h, CHIP_ROW.h / 2);
+    ctx.fillStyle = on ? 'rgba(255, 209, 102, 0.16)' : lit ? 'rgba(255, 255, 255, 0.08)' : 'rgba(5, 22, 30, 0.6)';
+    ctx.fill();
+    ctx.lineWidth = on ? 2 : 1.2;
+    ctx.strokeStyle = on ? GOLD : lit ? INK_PALE : 'rgba(255, 255, 255, 0.28)';
+    ctx.stroke();
+    // The key that picks it, in a small ring at the left end of the chip.
+    const keyX = x - CHIP_ROW.w / 2 + 18;
+    ctx.beginPath();
+    ctx.arc(keyX, CHIP_ROW.y, 9, 0, Math.PI * 2);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = on ? GOLD : INK_DIM;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = `bold 11px ${FONT}`;
+    ctx.fillStyle = on ? GOLD : INK_DIM;
+    ctx.fillText(level.key, keyX, CHIP_ROW.y + 0.5);
+    ctx.font = `bold 16px ${FONT}`;
+    ctx.fillStyle = on ? GOLD : INK_PALE;
+    ctx.fillText(level.name, x + 10, CHIP_ROW.y);
+  });
+  ctx.textAlign = 'center';
+  ctx.font = `italic 14px ${FONT}`;
+  ctx.fillStyle = INK_DIM;
+  ctx.fillText(DIFFICULTIES[selected].blurb, TABLE_W / 2, CHIP_ROW.y + 31);
+  ctx.restore();
+}
+
 function drawFinalTotals(ctx, state, y) {
   const line = `You ${state.life.player} life · ${state.tricks.player} tricks     ${OPPONENT_NAME} ${state.life.opponent} life · ${state.tricks.opponent} tricks`;
   ctx.save();
@@ -208,6 +255,17 @@ function drawFinalTotals(ctx, state, y) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(line, TABLE_W / 2, y + 1);
+  ctx.restore();
+}
+
+/** "Vesper played it keen": the setting the duel was played on, under the totals. */
+function drawDifficultyNote(ctx, state, y) {
+  ctx.save();
+  ctx.font = `italic 15px ${FONT}`;
+  ctx.fillStyle = INK_DIM;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${OPPONENT_NAME} played it ${String(state.difficulty ?? 'keen').toLowerCase()}`, TABLE_W / 2, y);
   ctx.restore();
 }
 

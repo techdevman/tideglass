@@ -21,10 +21,12 @@ const TELL_LIFT = 18;
 /**
  * Start a duel over `random`. `tweens`, `particles` and `audio` give it motion and sound,
  * `announce` the screen-reader line, `onEnd` the call when someone wins. `opponentSkill` is 1
- * for Vesper at her best; the screenshot scenes lower it to stage a win.
+ * for Vesper at her best (the screenshot scenes lower it to stage a win), `playerLife` the
+ * player's starting life and `difficultyName` the title-screen setting, kept for the endings.
  */
-export function createDuel({ random, tweens, particles, audio, announce, onEnd, opponentSkill = 1 }) {
-  const state = createMatch(random, SIDE_PLAYER);
+export function createDuel({ random, tweens, particles, audio, announce, onEnd, opponentSkill = 1, playerLife, difficultyName }) {
+  const state = createMatch(random, SIDE_PLAYER, playerLife);
+  if (difficultyName) state.difficulty = difficultyName;
   const view = {
     state,
     cards: [],
@@ -292,6 +294,7 @@ export function createDuel({ random, tweens, particles, audio, announce, onEnd, 
     view.banner = null;
     view.preview = null;
     view.tell = '';
+    view.resultText = '';
     setHover(-1);
     onEnd(outcome, state);
   }
