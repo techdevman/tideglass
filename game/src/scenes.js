@@ -1,0 +1,189 @@
+// The three screens around the duel: the title with its crest of four suits and a fan of
+// sample cards, the win screen with its gold flourish, and the loss screen with its cold wash.
+// Each draws over the felt (or the finished table) and says how to go on.
+import { SUITS } from './deck.js';
+import { TABLE_H, TABLE_W } from './layout.js';
+import { OPPONENT_NAME } from './opponent.js';
+import { drawCard, drawSuitShape, roundedRect } from './render-cards.js';
+import { FONT, GOLD, INK_DIM, INK_PALE, drawFelt } from './render-table.js';
+
+export const GAME_TITLE = 'TIDEGLASS';
+export const TAGLINE = 'A duel of four suits against Vesper, who reads your card backs as you read hers.';
+export const RULE_LINES = [
+  'Lead a card; the other answers. Higher power takes the trick and deals the difference.',
+  'Answer in the led suit for +2 power. Ember scorches, Tide mends, Root stings back, Gale is every suit.',
+  'Twenty life each. Take hers to nothing before she takes yours.',
+];
+export const SAMPLE_HAND = [
+  { id: 'show-tide', suit: 0, value: 9 },
+  { id: 'show-ember', suit: 1, value: 7 },
+  { id: 'show-root', suit: 2, value: 3 },
+  { id: 'show-gale', suit: 3, value: 5 },
+];
+
+/** The title screen. `t` drives the slow bob of the cards and the pulse of the prompt. */
+export function drawTitle(ctx, t) {
+  drawFelt(ctx, t);
+  // Crest: the four suit shapes in a row, each on its own disc.
+  SUITS.forEach((suit, i) => {
+    const x = TABLE_W / 2 + (i - 1.5) * 120;
+    const y = 128 + Math.sin(t * 1.4 + i) * 4;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 40, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(5, 22, 30, 0.7)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = suit.color;
+    ctx.stroke();
+    drawSuitShape(ctx, suit, x, y, 24);
+    ctx.restore();
+  });
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(120, 220, 230, 0.55)';
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = INK_PALE;
+  ctx.font = `bold 92px Georgia, "Times New Roman", serif`;
+  drawSpaced(ctx, GAME_TITLE, TABLE_W / 2, 238, 14);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#bfe0ff';
+  ctx.font = `italic 21px ${FONT}`;
+  ctx.fillText(TAGLINE, TABLE_W / 2, 302);
+  ctx.fillStyle = INK_DIM;
+  ctx.font = `16px ${FONT}`;
+  RULE_LINES.forEach((line, i) => ctx.fillText(line, TABLE_W / 2, 348 + i * 26));
+  ctx.restore();
+  // A fan of one card of each suit, bobbing gently.
+  SAMPLE_HAND.forEach((card, i) => {
+    const offset = i - 1.5;
+    const visual = {
+      x: TABLE_W / 2 + offset * 124,
+      y: 560 + Math.abs(offset) * 10 + Math.sin(t * 1.2 + i * 0.8) * 4,
+      rot: offset * 0.09,
+      scale: 1,
+      face: 1,
+      lift: 0,
+      alpha: 1,
+      glow: 0,
+    };
+    drawCard(ctx, card, visual);
+  });
+  drawPrompt(ctx, 'Click or press Enter to deal', 680, t);
+  ctx.save();
+  ctx.fillStyle = INK_DIM;
+  ctx.font = `13px ${FONT}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('1–9 play a card  ·  M mute  ·  R restart', TABLE_W - 20, TABLE_H - 12);
+  ctx.textAlign = 'left';
+  ctx.fillText('an original card game, all art and sound drawn in code', 20, TABLE_H - 12);
+  ctx.restore();
+}
+
+/** The win screen, drawn over the finished table. */
+export function drawWin(ctx, state, t) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 30, 25, 0.58)';
+  ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+  drawRays(ctx, t, 'rgba(255, 209, 102, 0.14)');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = GOLD;
+  ctx.shadowBlur = 36;
+  ctx.fillStyle = GOLD;
+  ctx.font = `bold 108px Georgia, "Times New Roman", serif`;
+  const swell = 1 + 0.02 * Math.sin(t * 2.2);
+  ctx.save();
+  ctx.translate(TABLE_W / 2, 250);
+  ctx.scale(swell, swell);
+  drawSpaced(ctx, 'VICTORY', 0, 0, 12);
+  ctx.restore();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = INK_PALE;
+  ctx.font = `italic 26px ${FONT}`;
+  ctx.fillText(`${OPPONENT_NAME} yields. The tide is yours.`, TABLE_W / 2, 330);
+  drawFinalTotals(ctx, state, 400);
+  drawPrompt(ctx, 'Click or press Enter to play again', 486, t);
+  ctx.restore();
+}
+
+/** The loss screen: cold, quiet, a different mood from the win. */
+export function drawLoss(ctx, state, t) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(4, 10, 28, 0.74)';
+  ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(80, 140, 220, 0.6)';
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = '#9fb8d8';
+  ctx.font = `bold 104px Georgia, "Times New Roman", serif`;
+  drawSpaced(ctx, 'DEFEATED', TABLE_W / 2, 250, 10);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#c9d6ea';
+  ctx.font = `italic 26px ${FONT}`;
+  ctx.fillText(`The tide takes you. ${OPPONENT_NAME} keeps the table.`, TABLE_W / 2, 330);
+  drawFinalTotals(ctx, state, 400);
+  drawPrompt(ctx, 'Click or press Enter to try again', 486, t);
+  ctx.restore();
+}
+
+function drawFinalTotals(ctx, state, y) {
+  const line = `You ${state.life.player} life · ${state.tricks.player} tricks     ${OPPONENT_NAME} ${state.life.opponent} life · ${state.tricks.opponent} tricks`;
+  ctx.save();
+  ctx.font = `bold 24px ${FONT}`;
+  const width = ctx.measureText(line).width + 60;
+  roundedRect(ctx, TABLE_W / 2 - width / 2, y - 26, width, 52, 26);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+  ctx.stroke();
+  ctx.fillStyle = INK_PALE;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(line, TABLE_W / 2, y + 1);
+  ctx.restore();
+}
+
+function drawPrompt(ctx, text, y, t) {
+  ctx.save();
+  ctx.globalAlpha = 0.65 + 0.35 * Math.sin(t * 3);
+  ctx.fillStyle = GOLD;
+  ctx.font = `bold 22px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, TABLE_W / 2, y);
+  ctx.restore();
+}
+
+function drawRays(ctx, t, color) {
+  ctx.save();
+  ctx.translate(TABLE_W / 2, 250);
+  ctx.rotate(t * 0.15);
+  ctx.fillStyle = color;
+  for (let i = 0; i < 12; i += 1) {
+    ctx.rotate(Math.PI / 6);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(900, -70);
+    ctx.lineTo(900, 70);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSpaced(ctx, text, x, y, spacing) {
+  const widths = [...text].map((ch) => ctx.measureText(ch).width);
+  const total = widths.reduce((sum, w) => sum + w, 0) + spacing * (text.length - 1);
+  let cursor = x - total / 2;
+  ctx.textAlign = 'left';
+  [...text].forEach((ch, i) => {
+    ctx.fillText(ch, cursor, y);
+    cursor += widths[i] + spacing;
+  });
+  ctx.textAlign = 'center';
+}

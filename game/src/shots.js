@@ -1,79 +1,127 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// The screenshot scenes behind ?shot=title|table|win|loss&seed=N. Each plays the real duel
+// forward with both seats on autopilot (the player's seat steered by Vesper's own judgement),
+// jumps every animation to rest, and hands back one paint call. The same seed gives the same
+// frame, so every screenshot is a render of the game's own code that can be made again.
+import { createTweens } from './animate.js';
+import { silentAudio } from './audio.js';
+import { suitCounts } from './deck.js';
+import { SIDE_PLAYER } from './match.js';
+import { chooseAnswer, chooseLead } from './opponent.js';
+import { createParticles } from './particles.js';
+import { createRandom } from './random.js';
+import { drawTable } from './render-table.js';
+import { drawLoss, drawTitle, drawWin } from './scenes.js';
+import { createDuel } from './turn-flow.js';
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+export const SHOT_NAMES = ['title', 'table', 'win', 'loss'];
+/** Table time the pulses are frozen at, so a staged frame never depends on the clock. */
+const FROZEN_TIME = 0.9;
+const MID_DUEL_TRICK = 5;
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
+/** The scene named `name`, staged from `seed`: { paint(ctx) }. An unknown name gives the title. */
+export function stageShot(name, seed) {
+  switch (name) {
+    case 'table':
+      return stageMidDuel(seed);
+    case 'win':
+    case 'loss':
+      return stageEnding(name, seed);
+    default:
+      return { paint: (ctx) => drawTitle(ctx, FROZEN_TIME) };
   }
-  return Infinity;
 }
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
+/** A duel at rest after its deal, with its own tweens, particles and an autopilot's random. */
+function buildRig(seed, opponentSkill) {
+  const tweens = createTweens();
+  const particles = createParticles(createRandom(seed + 99));
+  let ended = null;
+  const duel = createDuel({
+    random: createRandom(seed),
+    tweens,
+    particles,
+    audio: silentAudio(),
+    announce: () => {},
+    onEnd: (outcome) => {
+      ended = outcome;
+    },
+    opponentSkill,
+  });
+  const rig = { duel, tweens, particles, pilot: createRandom(seed ^ 0x5bd1e995), outcome: () => ended };
+  duel.start();
+  settle(rig);
+  return rig;
+}
+
+/** Run the table to rest: every tween, timer, flash and floating number through to its end. */
+function settle(rig) {
+  let guard = 0;
+  do {
+    rig.duel.update(10);
+    guard += 1;
+  } while (rig.tweens.busy() && guard < 200);
+}
+
+/** Play the player's seat once, at `skill` (1 best, 0 worst), and run the table to rest. */
+function autopilotStep(rig, skill) {
+  const { state } = rig.duel;
+  const hand = state.hands.player;
+  const card = state.table.lead === null
+    ? chooseLead(hand, suitCounts(state.hands.opponent), state.life.player, state.life.opponent, rig.pilot, skill)
+    : chooseAnswer(hand, state.table.lead, state.life.player, state.life.opponent, rig.pilot, skill);
+  rig.duel.playIndex(hand.indexOf(card));
+  settle(rig);
+}
+
+/** Mid-duel: Vesper has led, the player must answer, and the best answer is lifted with its preview. */
+function stageMidDuel(seed) {
+  const rig = buildRig(seed, 1);
+  for (let guard = 0; guard < 60 && rig.outcome() === null; guard += 1) {
+    const { state } = rig.duel;
+    if (rig.duel.isWaiting() && state.table.lead !== null && state.trick >= MID_DUEL_TRICK) break;
+    if (rig.duel.isWaiting()) autopilotStep(rig, 1);
+    else settle(rig);
   }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
+  const { state } = rig.duel;
+  if (rig.duel.isWaiting() && state.hands.player.length > 0) {
+    const best = state.table.lead === null
+      ? chooseLead(state.hands.player, suitCounts(state.hands.opponent), state.life.player, state.life.opponent, rig.pilot, 1)
+      : chooseAnswer(state.hands.player, state.table.lead, state.life.player, state.life.opponent, rig.pilot, 1);
+    rig.duel.setHoverIndex(state.hands.player.indexOf(best));
+    settle(rig);
   }
-  return best;
+  return { paint: (ctx) => drawTable(ctx, rig.duel.view, FROZEN_TIME) };
 }
 
 /**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
+ * A finished duel with the wanted winner, its ending screen and particles mid-air. The losing
+ * seat plays below its best, not at its worst, so the final totals look like a fought duel.
  */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
+function stageEnding(name, seed) {
+  const wantWin = name === 'win';
+  let rig = null;
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    rig = buildRig(seed + attempt * 101, wantWin ? 0.35 : 1);
+    for (let guard = 0; guard < 80 && rig.outcome() === null; guard += 1) {
+      if (rig.duel.isWaiting()) autopilotStep(rig, wantWin ? 1 : 0.35);
+      else settle(rig);
+    }
+    const outcome = rig.outcome();
+    if (outcome !== null && (outcome.winner === SIDE_PLAYER) === wantWin) break;
   }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
+  if (wantWin) {
+    rig.particles.burstConfetti(640, 250);
+    rig.particles.advance(0.9);
+  } else {
+    rig.particles.rainGlass();
+    rig.particles.advance(4);
   }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+  return {
+    paint: (ctx) => {
+      drawTable(ctx, rig.duel.view, FROZEN_TIME);
+      if (wantWin) drawWin(ctx, rig.duel.state, FROZEN_TIME);
+      else drawLoss(ctx, rig.duel.state, FROZEN_TIME);
+      rig.particles.draw(ctx);
+    },
+  };
 }

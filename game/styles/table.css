@@ -1,0 +1,50 @@
+/* Page chrome for Tideglass: the whole game is drawn on one 1280x720 canvas, letterboxed to
+   whatever window it sits in. The deep water colour behind the canvas is the table's own. */
+
+:root {
+  --deep-water: #07141c;
+  --glass-edge: #1d4a5a;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--deep-water);
+  font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+#table {
+  display: block;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  touch-action: none;
+  cursor: default;
+  box-shadow: 0 0 0 1px var(--glass-edge);
+}
+
+#table.pointing {
+  cursor: pointer;
+}
+
+/* Read aloud, never shown: screen readers hear each lead, answer and result. */
+#status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#noscript {
+  color: #cfe6ee;
+  text-align: center;
+}
